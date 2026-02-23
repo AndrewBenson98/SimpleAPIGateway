@@ -1,0 +1,55 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/my-realm
+
+#          jwk-set-uri: http://localhost:9090/realms/my-realm/protocol/openid-connect/certs
+#  security:
+#    oauth2:
+#      resourceserver:
+#        jwt:
+#          issuer-uri: http://localhost:9090/realms/my-realm
+#      client:
+#        registration:
+#          my-gateway-client:
+#            client-id: gateway-client
+#            client-secret: ptVB8aROGB4kdNacZOJq3XMeu7KSrm29
+#            authorization-grant-type: client_credentials
+#            scope: openid
+#            provider: keycloak
+#        provider:
+#          keycloak:
+#            token-uri: http://localhost:9090/realms/my-realm/protocol/openid-connect/token
+
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webmvc: # <--- This is the crucial missing tag for your dependency
+          routes:
+            - id: todo_route
+              uri: lb://todo-service
+              predicates:
+                - Path=/api/v1/todo/**
+          default-filters:
+            - AddRequsetHeader=X-Correlation-Id, #{T(java.util.UUID).randomUUID()}
+            - TokenRelay= keycloak
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    # The gateway usually doesn't need to be found by others,
+    # but it MUST "fetch" the registry to find your API services.
+    fetch-registry: true
+    register-with-eureka: true
+
+
+
+#    gateway-client
+# ptVB8aROGB4kdNacZOJq3XMeu7KSrm29
+
+
+#docker run -p 9090:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:latest start-dev
